@@ -19,7 +19,7 @@ function serviceWorker(): Plugin {
     closeBundle() {
       const template = readFileSync(join(root, 'sw/sw.js'), 'utf8');
       const files = readdirSync(outDir, { recursive: true, withFileTypes: true })
-        .filter((entry) => entry.isFile() && !['sw.js', 'OFL.txt', '.DS_Store'].includes(entry.name))
+        .filter((entry) => entry.isFile() && !['sw.js', '.DS_Store'].includes(entry.name))
         .map((entry) => join(entry.parentPath, entry.name))
         .sort();
 

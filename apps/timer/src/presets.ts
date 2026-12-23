@@ -1,4 +1,4 @@
-/** Preset model, defaults, and validation of anything read from storage or an imported file. */
+/** Preset model, defaults, and validation of anything read from storage. */
 
 export type BlockKind = 'work' | 'rest';
 
@@ -54,16 +54,40 @@ export function newPreset(): Preset {
   return { ...structuredClone(GAINAGE), id: newId(), name: 'Nouveau programme' };
 }
 
+export function duplicatePreset(preset: Preset): Preset {
+  return {
+    ...structuredClone(preset),
+    id: newId(),
+    name: `${preset.name} (copie)`.slice(0, LIMITS.text),
+  };
+}
+
+/** A workout needs at least one work block. */
+export function canRemoveBlock(blocks: Block[], index: number): boolean {
+  return blocks.some((block, other) => other !== index && block.kind === 'work');
+}
+
+/** Swaps a block with its neighbour, in place. Does nothing at either end. */
+export function moveBlock(blocks: Block[], index: number, offset: -1 | 1): void {
+  const block = blocks[index];
+  const neighbour = blocks[index + offset];
+  if (!block || !neighbour) return;
+  blocks[index] = neighbour;
+  blocks[index + offset] = block;
+}
+
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function int(value: unknown, min: number, max: number, fallback: number): number {
+/** Rounds and clamps a number; anything else becomes the fallback. */
+export function int(value: unknown, min: number, max: number, fallback: number): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
   return Math.min(max, Math.max(min, Math.round(value)));
 }
 
-function text(value: unknown, fallback: string): string {
+/** Trims and shortens a text; an empty one becomes the fallback. */
+export function text(value: unknown, fallback: string): string {
   const trimmed = typeof value === 'string' ? value.trim().slice(0, LIMITS.text) : '';
   return trimmed || fallback;
 }
@@ -101,37 +125,4 @@ export function parsePresets(value: unknown): Preset[] {
     if (preset) byId.set(preset.id, preset);
   }
   return [...byId.values()];
-}
-
-/** Imported presets replace those with the same id; the others are appended. */
-export function mergePresets(current: Preset[], incoming: Preset[]): Preset[] {
-  const byId = new Map(current.map((preset) => [preset.id, preset]));
-  for (const preset of incoming) byId.set(preset.id, preset);
-  return [...byId.values()].slice(0, LIMITS.presets);
-}
-
-const EXPORT_APP = 'entite-timer';
-
-export function serializeExport(presets: Preset[]): string {
-  return JSON.stringify(
-    { app: EXPORT_APP, version: 1, exportedAt: new Date().toISOString(), presets },
-    null,
-    2,
-  );
-}
-
-/** Throws a user-facing (French) message when the file is not usable. */
-export function parseExport(json: string): Preset[] {
-  let data: unknown;
-  try {
-    data = JSON.parse(json);
-  } catch {
-    throw new Error("Ce fichier n'est pas un JSON valide.");
-  }
-  if (!isRecord(data) || data.app !== EXPORT_APP) {
-    throw new Error("Ce fichier n'est pas un export Entité Timer.");
-  }
-  const presets = parsePresets(data.presets);
-  if (presets.length === 0) throw new Error('Aucun programme valide dans ce fichier.');
-  return presets;
 }

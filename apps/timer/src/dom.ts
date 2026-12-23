@@ -27,6 +27,26 @@ export function h<K extends keyof HTMLElementTagNameMap>(
   return element;
 }
 
-export function button(label: string, className: string, onclick: () => void): HTMLButtonElement {
-  return h('button', { class: className, onclick, attrs: { type: 'button' } }, label);
+export function onClick(id: string, handler: () => void): void {
+  byId(id).addEventListener('click', handler);
+}
+
+const SVG = 'http://www.w3.org/2000/svg';
+
+/** Square button showing a stroked 24 x 24 icon, named for screen readers. */
+export function iconButton(name: string, path: string, onclick: () => void): HTMLButtonElement {
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('class', 'size-6 fill-none stroke-current stroke-2');
+  svg.setAttribute('aria-hidden', 'true');
+  const shape = document.createElementNS(SVG, 'path');
+  shape.setAttribute('d', path);
+  shape.setAttribute('stroke-linecap', 'round');
+  shape.setAttribute('stroke-linejoin', 'round');
+  svg.append(shape);
+
+  const element = h('button', { class: 'btn w-12 px-0', onclick, attrs: { type: 'button' } });
+  element.setAttribute('aria-label', name);
+  element.append(svg);
+  return element;
 }

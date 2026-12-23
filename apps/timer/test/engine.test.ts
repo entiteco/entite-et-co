@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildTimeline, Engine, formatTime, totalSeconds } from '../src/engine.ts';
+import { buildTimeline, Engine, formatTime, summarize, totalSeconds } from '../src/engine.ts';
 import type { Preset } from '../src/presets.ts';
 import { GAINAGE } from '../src/presets.ts';
 
@@ -135,4 +135,10 @@ test('restore reopens a session paused, and rejects an impossible position', () 
 
 test('formatTime', () => {
   assert.deepEqual([5, 59, 60, 605].map(formatTime), ['5', '59', '1:00', '10:05']);
+});
+
+test('summary gives the rounds and the full duration, without the final rest', () => {
+  assert.equal(summarize(GAINAGE), '6 tours · 4:30 au total');
+  // 10 s of work and 8 s of cooldown: the rest after the only round is skipped.
+  assert.equal(summarize({ ...SHORT, rounds: 1 }), '1 tour · 0:18 au total');
 });

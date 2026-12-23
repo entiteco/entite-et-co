@@ -3,6 +3,8 @@ import type { Preset } from './presets.ts';
 import { GAINAGE, isRecord, parsePreset, parsePresets } from './presets.ts';
 
 const KEY = 'entite-timer:v1';
+/** Left behind by the first version, which had an admin PIN. */
+const LEGACY_PIN_KEY = 'entite-timer:pin';
 
 export interface Settings {
   sound: boolean;
@@ -49,6 +51,7 @@ function parseLastSession(value: unknown): LastSession | null {
 export function loadState(): State {
   let raw: unknown = null;
   try {
+    localStorage.removeItem(LEGACY_PIN_KEY);
     raw = JSON.parse(localStorage.getItem(KEY) ?? 'null');
   } catch {
     // Unreadable storage: start from the defaults.

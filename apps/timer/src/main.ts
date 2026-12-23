@@ -1,8 +1,15 @@
-import { closeAdmin, openAdmin } from './admin.ts';
 import { Cues, playOnSilentSupported, setPlayOnSilent } from './audio.ts';
-import { byId, h } from './dom.ts';
+import { byId, h, onClick } from './dom.ts';
+import { bindEditor, selectedPreset } from './editor.ts';
 import type { Segment } from './engine.ts';
-import { buildTimeline, Engine, formatTime, totalSeconds } from './engine.ts';
+import {
+  buildTimeline,
+  Engine,
+  formatRounds,
+  formatTime,
+  formatTotal,
+  totalSeconds,
+} from './engine.ts';
 import type { Preset } from './presets.ts';
 import { loadState, saveState } from './storage.ts';
 import { registerServiceWorker } from './sw-client.ts';
@@ -44,29 +51,14 @@ let ticker: ReturnType<typeof setInterval> | undefined;
 
 // ---------------------------------------------------------------- Views
 
-type View = 'home' | 'run' | 'done' | 'admin';
+type View = 'home' | 'run' | 'done';
 
 function show(view: View): void {
-  for (const name of ['home', 'run', 'done', 'admin'] as const) {
+  for (const name of ['home', 'run', 'done'] as const) {
     byId(`view-${name}`).hidden = name !== view;
   }
   byId('header').hidden = view === 'run';
-  const toggle = byId('admin-toggle');
-  toggle.textContent = view === 'admin' ? 'Retour au minuteur' : 'Admin';
-  toggle.setAttribute('aria-pressed', String(view === 'admin'));
   scrollTo(0, 0);
-}
-
-function selectedPreset(): Preset {
-  const preset = state.presets.find((p) => p.id === state.selectedId) ?? state.presets[0];
-  if (!preset) throw new Error('At least one preset is always kept');
-  return preset;
-}
-
-function describe(preset: Preset): string {
-  const blocks = preset.blocks.map((block) => formatDuration(block.seconds)).join(' / ');
-  const rounds = `${preset.rounds} ${preset.rounds > 1 ? 'tours' : 'tour'}`;
-  return `${rounds} de ${blocks}, ${formatTotal(totalSeconds(buildTimeline(preset)))} au total`;
 }
 
 /** For running text: "30 s" or "1:30". */
@@ -74,41 +66,7 @@ function formatDuration(seconds: number): string {
   return seconds < 60 ? `${seconds} s` : formatTime(seconds);
 }
 
-/** Always minutes and seconds, unlike the bare seconds of the big countdown. */
-function formatTotal(seconds: number): string {
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-}
-
 function showHome(): void {
-  const selected = selectedPreset();
-  byId('preset-list').replaceChildren(
-    ...state.presets.map((preset) => {
-      const input = h('input', {
-        class: 'size-6 shrink-0 accent-gold',
-        attrs: { type: 'radio', name: 'preset', value: preset.id },
-      });
-      input.checked = preset === selected;
-      input.addEventListener('change', () => {
-        state.selectedId = preset.id;
-        saveState(state);
-      });
-      return h(
-        'label',
-        {
-          class:
-            'flex cursor-pointer items-center gap-4 rounded-lg border border-paper/25 p-4 has-checked:border-gold',
-        },
-        input,
-        h(
-          'span',
-          { class: 'min-w-0' },
-          h('span', { class: 'block text-xl font-bold break-words' }, preset.name),
-          h('span', { class: 'block text-paper/75' }, describe(preset)),
-        ),
-      );
-    }),
-  );
-
   const last = state.lastSession;
   byId('resume').hidden = last === null;
   if (last) {
@@ -128,8 +86,7 @@ function showHome(): void {
 function showDone(): void {
   if (!session) return showHome();
   const { preset } = session;
-  byId('done-text').textContent =
-    `${preset.name}, ${preset.rounds} ${preset.rounds > 1 ? 'tours' : 'tour'}.`;
+  byId('done-text').textContent = `${preset.name}, ${formatRounds(preset.rounds)}.`;
   const rest = byId('done-rest');
   rest.hidden = preset.sessionRest === 0;
   rest.textContent = `Repos de ${formatDuration(preset.sessionRest)}, puis recommencer`;
@@ -286,7 +243,7 @@ function renderRunner(): void {
 
 function renderWake(wakeState: WakeState): void {
   setText('run-wake-text', WAKE_TEXT[wakeState]);
-  byId('run-wake-dot').classList.toggle('bg-gold', wakeState === 'on');
+  byId('run-wake-dot').classList.toggle('is-on', wakeState === 'on');
 }
 
 // ---------------------------------------------------------------- Wiring
@@ -326,11 +283,7 @@ function bindSettings(): void {
   });
 }
 
-function onClick(id: string, handler: () => void): void {
-  byId(id).addEventListener('click', handler);
-}
-
-onClick('start', () => startSession(selectedPreset()));
+onClick('start', () => startSession(selectedPreset(state)));
 onClick('resume-start', resumeLastSession);
 onClick('run-pause', togglePause);
 onClick('run-skip', () => {
@@ -348,16 +301,6 @@ onClick('run-quit', quit);
 onClick('done-again', () => session && startSession(session.preset));
 onClick('done-rest', () => session && startSession(session.preset, true));
 onClick('done-home', showHome);
-
-onClick('admin-toggle', () => {
-  if (byId('view-admin').hidden) {
-    openAdmin(byId('view-admin'), state);
-    show('admin');
-  } else {
-    closeAdmin();
-    showHome();
-  }
-});
 
 document.addEventListener('keydown', (event) => {
   if (byId('view-run').hidden || event.repeat) return;
@@ -378,6 +321,7 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
+bindEditor(state);
 bindSettings();
 wake.disable();
 showHome();

@@ -57,6 +57,20 @@ export function formatTime(seconds: number): string {
     : `${minutes}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
+/** Always minutes and seconds, unlike the bare seconds of the big countdown. */
+export function formatTotal(seconds: number): string {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+export function formatRounds(rounds: number): string {
+  return `${rounds} ${rounds > 1 ? 'tours' : 'tour'}`;
+}
+
+export function summarize(preset: Preset): string {
+  const total = totalSeconds(buildTimeline(preset));
+  return `${formatRounds(preset.rounds)} · ${formatTotal(total)} au total`;
+}
+
 export type Status = 'idle' | 'running' | 'paused' | 'done';
 
 export type EngineEvent =
