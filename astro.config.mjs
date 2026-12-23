@@ -1,8 +1,31 @@
 // @ts-check
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
+
+/** @param {string} path */
+const local = (path) => fileURLToPath(new URL(path, import.meta.url));
+
+/**
+ * Allège Mermaid au build (détails dans les fichiers cibles) : ELK dans un Web Worker, parseur inutilisé exclu.
+ * Build uniquement : le pré-bundling des dépendances d'`astro dev` ne gère pas les imports `?worker`.
+ * @returns {import('vite').Plugin}
+ */
+const lightMermaid = () => ({
+  name: 'light-mermaid',
+  apply: 'build',
+  config: () => ({
+    worker: { format: 'es' },
+    resolve: {
+      alias: [
+        { find: /^elkjs\/lib\/elk\.bundled\.js$/, replacement: local('./src/lib/mermaid/elk-web-worker.ts') },
+        { find: /^@mermaid-js\/parser$/, replacement: local('./src/lib/mermaid/parser-stub.ts') },
+      ],
+    },
+  }),
+});
 
 // https://astro.build/config
 export default defineConfig({
@@ -33,6 +56,6 @@ export default defineConfig({
     }),
   ],
   vite: {
-    plugins: [tailwindcss()],
+    plugins: [tailwindcss(), lightMermaid()],
   },
 });

@@ -160,7 +160,7 @@ Pour cette phase de développement, n'intègre **aucune véritable image**. Tu d
 
 * Rendu 100 % statique (`output: 'static'`) : **aucun adaptateur `@astrojs/vercel` requis**.
 * `vercel.json` : preset `astro`, `npm run build` (`astro check` + build), sortie `dist/`, `cleanUrls` + `trailingSlash: false` (aligné sur `trailingSlash: 'never'` d'Astro), cache immuable sur `/_astro/*`, en-têtes de sécurité.
-* Node ≥ 22.23.4 (champ `engines` de `package.json`, requis par Astro ≥ 7.4.2).
+* Node 24.x (champ `engines` de `package.json`, aligné sur Vercel Project Settings ; Astro ≥ 7.4.2 exige ≥ 22.23.4).
 * `site: 'https://www.entite.co'` dans `astro.config.mjs` : à modifier si le domaine final change (canonical, sitemap, Open Graph).
 * Procédure : pousser sur GitHub → importer le dépôt dans Vercel (réglages détectés automatiquement) → brancher le domaine.
 
