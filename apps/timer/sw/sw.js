@@ -35,7 +35,10 @@ self.addEventListener('message', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  const { origin, pathname } = new URL(request.url);
+  if (request.method !== 'GET' || origin !== self.location.origin) return;
+  // Not part of the app: without this, opening it would show the cached home page.
+  if (pathname === '/robots.txt') return;
 
   const key = request.mode === 'navigate' ? '/' : request;
   event.respondWith(
