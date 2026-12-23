@@ -1,0 +1,189 @@
+@import 'tailwindcss';
+
+@font-face {
+  font-family: 'Space Grotesk';
+  src: url('/fonts/space-grotesk-latin.woff2') format('woff2');
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+@theme {
+  --color-*: initial;
+  --color-ink: #1f2937;
+  --color-gold: #c5a065;
+  --color-paper: #f9fafb;
+  --font-sans: 'Space Grotesk', system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  label,
+  select {
+    touch-action: manipulation;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-gold);
+    outline-offset: 3px;
+  }
+}
+
+@utility btn {
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.5rem;
+  border: 1px solid --alpha(var(--color-paper) / 35%);
+  padding: 0.5rem 1rem;
+  font-weight: 500;
+  text-align: center;
+
+  &:active {
+    background: --alpha(var(--color-paper) / 12%);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+  }
+}
+
+@utility btn-primary {
+  border-color: var(--color-gold);
+  background: var(--color-gold);
+  color: var(--color-ink);
+  font-weight: 700;
+
+  &:active {
+    background: var(--color-paper);
+  }
+}
+
+@utility field {
+  min-height: 3rem;
+  width: 100%;
+  border-radius: 0.5rem;
+  border: 1px solid --alpha(var(--color-paper) / 45%);
+  background: transparent;
+  padding: 0.5rem 0.75rem;
+  /* Below 16px, iOS zooms the page on focus. */
+  font-size: 1rem;
+}
+
+/* Runner: work is gold, everything else off-white, so the phase reads across a room. */
+#view-run {
+  --phase: var(--color-paper);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#view-run[data-kind='work'] {
+  --phase: var(--color-gold);
+}
+
+#run-label,
+#run-digits {
+  color: var(--phase);
+}
+
+#run-digits {
+  --size: 62vw;
+  font-size: min(var(--size), 30dvh);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+}
+
+#run-digits[data-length='4'] {
+  --size: 36vw;
+}
+
+#run-digits[data-length='5'] {
+  --size: 29vw;
+}
+
+#view-run[data-status='paused'] #run-digits {
+  opacity: 0.55;
+}
+
+/* Session strip: one bar per block, width proportional to its duration. */
+#run-strip > span {
+  position: relative;
+  min-width: 1px;
+  flex-basis: 0;
+  overflow: hidden;
+  background: --alpha(var(--color-paper) / 18%);
+}
+
+#run-strip > span[data-kind='work'] {
+  background: --alpha(var(--color-gold) / 32%);
+}
+
+#run-strip > span > i {
+  position: absolute;
+  inset: 0;
+  transform: scaleX(0);
+  transform-origin: left;
+  background: var(--color-paper);
+}
+
+#run-strip > span[data-kind='work'] > i {
+  background: var(--color-gold);
+}
+
+/* Phone in landscape: controls move beside the digits. */
+@media (orientation: landscape) and (max-height: 520px) {
+  #view-run:not([hidden]) {
+    display: grid;
+    grid-template-columns: 1fr 19rem;
+    grid-template-rows: auto 1fr auto;
+    gap: 0.75rem 1.5rem;
+  }
+
+  #run-head {
+    grid-column: 1 / -1;
+  }
+
+  #run-main {
+    grid-row: 2 / 4;
+  }
+
+  #run-controls {
+    align-self: center;
+    gap: 0.5rem;
+  }
+
+  #run-controls .btn {
+    padding-inline: 0.25rem;
+  }
+
+  #run-pause {
+    min-height: 3.5rem;
+  }
+
+  #run-skip {
+    min-height: 3rem;
+  }
+
+  #run-digits {
+    --size: 30vw;
+    font-size: min(var(--size), 40dvh);
+  }
+
+  #run-digits[data-length='4'],
+  #run-digits[data-length='5'] {
+    --size: 16vw;
+  }
+}

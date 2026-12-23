@@ -1,6 +1,8 @@
 @import '@fontsource-variable/space-grotesk/wght.css';
 @import '@fontsource-variable/inter/wght.css';
 @import 'tailwindcss';
+/* Les applications autonomes de apps/ ont leur propre CSS. */
+@source not '../../apps';
 
 /* Mode sombre piloté par la classe `.dark` sur <html> (script anti-FOUC dans Layout.astro). */
 @custom-variant dark (&:where(.dark, .dark *));

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Entité Timer</title>
+    <meta
+      name="description"
+      content="Minuteur d'entraînement par intervalles pour la maison et la salle, utilisable hors ligne."
+    />
+    <link rel="canonical" href="https://timer.entite.co/" />
+    <meta name="theme-color" content="#1F2937" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Timer" />
+    <link rel="preload" href="/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <div
+      class="mx-auto flex min-h-dvh max-w-3xl flex-col pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1.25rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1.25rem,env(safe-area-inset-left))]"
+    >
+      <header id="header" class="flex items-center justify-between gap-4">
+        <h1 class="text-lg font-bold">Entité <span class="text-gold">Timer</span></h1>
+        <button id="admin-toggle" type="button" class="btn" aria-pressed="false">Admin</button>
+      </header>
+
+      <main class="flex flex-1 flex-col">
+        <noscript>Entité Timer a besoin de JavaScript pour fonctionner.</noscript>
+
+        <section id="view-home" class="flex flex-1 flex-col gap-8 pt-8" aria-label="Choix du programme" hidden>
+          <div id="update" class="flex items-center justify-between gap-4 rounded-lg border border-gold p-3" hidden>
+            <p>Nouvelle version disponible.</p>
+            <button id="update-apply" type="button" class="btn">Recharger</button>
+          </div>
+
+          <div id="resume" class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-paper/25 p-4" hidden>
+            <p id="resume-text"></p>
+            <button id="resume-start" type="button" class="btn">Reprendre</button>
+          </div>
+
+          <fieldset>
+            <legend class="mb-3 text-paper/75">Programme</legend>
+            <div id="preset-list" class="grid gap-3"></div>
+          </fieldset>
+
+          <fieldset class="grid gap-1">
+            <legend class="mb-2 text-paper/75">Signaux</legend>
+            <label class="flex min-h-12 items-center gap-3">
+              <input id="set-sound" type="checkbox" class="size-6 accent-gold" />
+              <span>Bips</span>
+            </label>
+            <label class="flex min-h-12 items-center gap-3">
+              <input id="set-voice" type="checkbox" class="size-6 accent-gold" />
+              <span>Annonces vocales <span id="voice-note" class="text-paper/75" hidden>(non prises en charge ici)</span></span>
+            </label>
+            <label id="set-silent-row" class="flex min-h-12 items-center gap-3" hidden>
+              <input id="set-silent" type="checkbox" class="size-6 shrink-0 accent-gold" />
+              <span>Sonner même en mode silencieux <span class="text-paper/75">(met en pause la musique)</span></span>
+            </label>
+          </fieldset>
+
+          <div class="sticky bottom-0 mt-auto bg-ink py-3">
+            <button id="start" type="button" class="btn btn-primary min-h-20 w-full text-2xl">Démarrer</button>
+          </div>
+        </section>
+
+        <section id="view-run" class="flex flex-1 flex-col gap-4" aria-label="Séance en cours" hidden>
+          <div id="run-head" class="grid gap-3">
+            <div class="flex items-baseline justify-between gap-4 text-lg">
+              <p id="run-round" class="font-medium"></p>
+              <p id="run-total" class="text-paper/75 tabular-nums"></p>
+            </div>
+            <div id="run-strip" class="flex h-4 gap-0.5 overflow-hidden rounded-sm" aria-hidden="true"></div>
+          </div>
+
+          <div id="run-main" class="flex min-w-0 flex-1 flex-col items-center justify-center gap-3 text-center">
+            <p id="run-label" class="text-4xl font-bold text-balance break-words" aria-live="polite"></p>
+            <p id="run-digits" role="timer" aria-live="off"></p>
+            <p id="run-next" class="min-h-7 text-xl text-paper/75"></p>
+          </div>
+
+          <div id="run-controls" class="grid grid-cols-2 gap-3">
+            <button id="run-pause" type="button" class="btn btn-primary col-span-2 min-h-20 text-2xl">Pause</button>
+            <button id="run-skip" type="button" class="btn col-span-2 min-h-14 text-lg">Passer ce bloc</button>
+            <button id="run-restart-round" type="button" class="btn">Refaire le tour</button>
+            <button id="run-restart" type="button" class="btn">Refaire la séance</button>
+          </div>
+
+          <div id="run-foot" class="flex items-center justify-between gap-4 text-sm">
+            <p id="run-wake" class="flex items-center gap-2 text-paper/85" role="status">
+              <span id="run-wake-dot" class="size-2.5 shrink-0 rounded-full border border-paper/75"></span>
+              <span id="run-wake-text"></span>
+            </p>
+            <button id="run-quit" type="button" class="btn">Quitter</button>
+          </div>
+        </section>
+
+        <section id="view-done" class="flex flex-1 flex-col justify-center gap-10" aria-labelledby="done-title" hidden>
+          <div class="grid gap-3">
+            <h2 id="done-title" class="text-5xl font-bold text-gold" tabindex="-1">Séance terminée</h2>
+            <p id="done-text" class="text-xl"></p>
+          </div>
+          <div class="grid gap-3">
+            <button id="done-again" type="button" class="btn btn-primary min-h-16 text-xl">Recommencer</button>
+            <button id="done-rest" type="button" class="btn min-h-16 text-lg"></button>
+            <button id="done-home" type="button" class="btn">Changer de programme</button>
+          </div>
+        </section>
+
+        <section id="view-admin" class="flex-1 pt-8 pb-8" aria-label="Administration" hidden></section>
+      </main>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
